@@ -1,0 +1,29 @@
+# Snyk (https://snyk.io) policy file, patches or ignores known vulnerabilities.
+version: v1.25.1
+# ignores vulnerabilities until expiry date; change duration by modifying expiry date
+ignore:
+  SNYK-JAVA-ORGGLASSFISHJAXB-20883142:
+    - '*':
+        reason: Suppression for JAXB issue as we don't use JAXB, have no endpoints that accept XML and all SQS/SNS usage is JSON based
+        expires: 2027-01-05T00:00:00.000Z
+        created: 2026-10-23T12:05:00.000Z
+  SNYK-JAVA-COMGITHUBJAVAJSONTOOLS-19644208:
+    - 'com.github.java-json-tools:json-patch@1.13 > com.github.java-json-tools:jackson-coreutils@2.0':
+        reason: The affected JSON loader and mapper are not used with untrusted input. Community API constructs patch operations with text values.
+        expires: 2027-03-01T00:00:00.000Z
+  SNYK-JAVA-COMGITHUBJAVAJSONTOOLS-19644209:
+    - 'com.github.java-json-tools:json-patch@1.13 > com.github.java-json-tools:jackson-coreutils@2.0':
+        reason: The affected JSON Pointer parser does not receive untrusted input. Community API constructs patch paths from constants.
+        expires: 2027-03-01T00:00:00.000Z
+  SNYK-JAVA-IOJSONWEBTOKEN-23387390:
+    - 'io.jsonwebtoken:jjwt-impl@0.13.0':
+        reason: The affected JWE decryption path is not used. Community API uses JJWT only for HMAC-signed tokens.
+        expires: 2027-03-01T00:00:00.000Z
+  SNYK-JAVA-JAKARTAVALIDATION-20936881:
+    - 'org.springframework.boot:spring-boot-starter-validation@4.2.0 > org.springframework.boot:spring-boot-validation@4.2.0 > org.hibernate.validator:hibernate-validator@9.1.6.Final > jakarta.validation:jakarta.validation-api@3.1.1':
+        reason: The affected code path requires the Security Manager, which is permanently disabled on Java 25.
+        expires: 2027-03-01T00:00:00.000Z
+    - 'org.springdoc:springdoc-openapi-starter-webmvc-ui@3.2.1 > org.springdoc:springdoc-openapi-starter-webmvc-api@3.2.1 > org.springdoc:springdoc-openapi-starter-common@3.2.1 > io.swagger.core.v3:swagger-core@3.0.0 > jakarta.validation:jakarta.validation-api@3.1.1':
+        reason: The affected code path requires the Security Manager, which is permanently disabled on Java 25.
+        expires: 2027-03-01T00:00:00.000Z
+patch: {}

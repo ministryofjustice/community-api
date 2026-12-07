@@ -18,6 +18,8 @@ java {
 }
 check.dependsOn(testIntegration)
 
+ext['opentelemetry.version'] = '1.67.0' // SNYK-JAVA-IOOPENTELEMETRY-21816705
+
 dependencies {
     implementation 'uk.gov.justice.service.hmpps:hmpps-kotlin-spring-boot-starter:3.1.0'
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
