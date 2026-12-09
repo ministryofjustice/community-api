@@ -52,9 +52,9 @@ dependencies {
     testCompileOnly 'org.projectlombok:lombok'
 
     testImplementation 'io.rest-assured:rest-assured:6.3.0'
-    testImplementation 'io.rest-assured:spring-mock-mvc:6.3.0'
+    testImplementation 'io.rest-assured:spring-mock-mvc:7.0.0'
     testIntegrationImplementation 'io.rest-assured:rest-assured:6.3.0'
-    testIntegrationImplementation 'io.rest-assured:spring-mock-mvc:6.3.0'
+    testIntegrationImplementation 'io.rest-assured:spring-mock-mvc:7.0.0'
     testIntegrationImplementation 'org.wiremock:wiremock-standalone:3.13.2'
     testIntegrationImplementation 'org.springframework.boot:spring-boot-starter-test'
     testIntegrationImplementation 'org.springframework.security:spring-security-test'
