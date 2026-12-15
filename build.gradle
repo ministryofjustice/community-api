@@ -2,7 +2,7 @@ plugins {
     id("uk.gov.justice.hmpps.gradle-spring-boot") version "11.1.4"
     id 'groovy'
     id 'org.unbroken-dome.test-sets' version '4.1.0'
-    id "com.google.cloud.tools.jib" version "3.5.5"
+    id "com.google.cloud.tools.jib" version "3.5.6"
 }
 
 group = 'uk.gov.justice.digital.delius'
