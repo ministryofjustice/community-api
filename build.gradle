@@ -20,6 +20,8 @@ check.dependsOn(testIntegration)
 
 ext['opentelemetry.version'] = '1.67.0' // SNYK-JAVA-IOOPENTELEMETRY-21816705
 
+def restAssuredVersion = '7.0.1'
+
 dependencies {
     implementation 'uk.gov.justice.service.hmpps:hmpps-kotlin-spring-boot-starter:3.1.0'
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
@@ -51,10 +53,10 @@ dependencies {
     testAnnotationProcessor 'org.projectlombok:lombok'
     testCompileOnly 'org.projectlombok:lombok'
 
-    testImplementation 'io.rest-assured:rest-assured:7.0.1'
-    testImplementation 'io.rest-assured:spring-mock-mvc:6.3.0'
-    testIntegrationImplementation 'io.rest-assured:rest-assured:7.0.1'
-    testIntegrationImplementation 'io.rest-assured:spring-mock-mvc:6.3.0'
+    testImplementation "io.rest-assured:rest-assured:$restAssuredVersion"
+    testImplementation "io.rest-assured:spring-mock-mvc:$restAssuredVersion"
+    testRuntimeOnly "io.rest-assured:json-path-gpath:$restAssuredVersion"
+    testIntegrationImplementation 'commons-codec:commons-codec'
     testIntegrationImplementation 'org.wiremock:wiremock-standalone:3.13.3'
     testIntegrationImplementation 'org.springframework.boot:spring-boot-starter-test'
     testIntegrationImplementation 'org.springframework.security:spring-security-test'
