@@ -46,8 +46,8 @@ dependencies {
     annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
     compileOnly 'org.projectlombok:lombok'
 
-    runtimeOnly 'com.h2database:h2:2.5.252'
-    testRuntimeOnly 'com.h2database:h2:2.5.252'
+    runtimeOnly 'com.h2database:h2:2.6.260'
+    testRuntimeOnly 'com.h2database:h2:2.6.260'
     testAnnotationProcessor 'org.projectlombok:lombok'
     testCompileOnly 'org.projectlombok:lombok'
 
