@@ -1,0 +1,139 @@
+name: Pipeline [test -> build -> deploy]
+
+on:
+  push:
+    branches:
+      - '**'
+  workflow_dispatch:
+    inputs:
+      additional_docker_tag:
+        description: Optional additional tag for the Docker image
+        type: string
+      push:
+        description: Publish the image and deploy it (main only)
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  # Cancel superseded branch builds without cancelling main releases awaiting approval.
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  check_publish:
+    name: Check publish flag
+    runs-on: ubuntu-latest
+    permissions: {}
+    outputs:
+      enabled: ${{ steps.publish.outputs.enabled }}
+    steps:
+      - name: Set publish flag
+        id: publish
+        env:
+          PUBLISH: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.push) && github.actor != 'dependabot[bot]' && github.triggering_actor != 'dependabot[bot]' }}
+        run: printf 'enabled=%s\n' "$PUBLISH" >> "$GITHUB_OUTPUT"
+
+  app_version:
+    name: Create app version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.app_version.outputs.version }}
+    steps:
+      - name: Validate optional Docker tag
+        if: inputs.additional_docker_tag != ''
+        env:
+          DOCKER_TAG: ${{ inputs.additional_docker_tag }}
+        run: |
+          if [[ ! "$DOCKER_TAG" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}$ ]]; then
+            echo "::error::The additional Docker tag is not valid."
+            exit 1
+          fi
+      - id: app_version
+        uses: ministryofjustice/hmpps-github-shared-actions/.github/actions/build-test-and-deploy/create_app_version@8cbe7e9a1468815373725a303e5b61e498fecd3c # v1.1.12
+
+  helm_lint:
+    name: Helm lint
+    strategy:
+      matrix:
+        environment: [test, preprod, prod]
+    uses: ministryofjustice/hmpps-github-actions/.github/workflows/test_helm_lint.yml@v2 # WORKFLOW_VERSION
+    with:
+      environment: ${{ matrix.environment }}
+
+  gradle_verify:
+    name: Verify the Java application
+    needs: app_version
+    uses: ministryofjustice/hmpps-github-actions/.github/workflows/gradle_verify.yml@v2 # WORKFLOW_VERSION
+    with:
+      gradle-command: 'BUILD_NUMBER=${{ needs.app_version.outputs.version }} ./gradlew assemble check'
+      java-version: '25'
+      upload-build-artifacts: true
+      test-report-continue-on-error: true
+
+  build:
+    name: Build Docker image
+    needs: [app_version, check_publish, gradle_verify]
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    uses: ministryofjustice/hmpps-github-actions/.github/workflows/docker_build.yml@v2 # WORKFLOW_VERSION
+    with:
+      docker_registry: ghcr.io
+      registry_org: ministryofjustice
+      image_name: community-api
+      image_version: ${{ needs.app_version.outputs.version }}
+      additional_docker_tag: ${{ inputs.additional_docker_tag }}
+      push: ${{ needs.check_publish.outputs.enabled == 'true' }}
+      docker_multiplatform: true
+      download_build_artifacts: true
+      generate_sbom: ${{ needs.check_publish.outputs.enabled == 'true' }}
+      attach_sbom_to_registry: ${{ needs.check_publish.outputs.enabled == 'true' }}
+      sign_image: ${{ needs.check_publish.outputs.enabled == 'true' }}
+
+  verify_published_image:
+    name: Verify the published image is publicly pullable
+    if: needs.check_publish.outputs.enabled == 'true'
+    needs: [build, check_publish]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - env:
+          IMAGE_TAG: ${{ needs.build.outputs.app_version }}
+        run: |
+          if ! docker buildx imagetools inspect "ghcr.io/ministryofjustice/community-api:${IMAGE_TAG}"; then
+            echo "::error::The image cannot be pulled anonymously. Check that the GHCR package is public before deploying."
+            exit 1
+          fi
+
+  deploy_nonprod:
+    name: Deploy to ${{ matrix.environment }}
+    needs: [build, helm_lint, verify_published_image]
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: [test, preprod]
+    uses: ministryofjustice/hmpps-github-actions/.github/workflows/deploy_to_env.yml@v2 # WORKFLOW_VERSION
+    secrets: inherit
+    with:
+      environment: ${{ matrix.environment }}
+      app_version: ${{ needs.build.outputs.app_version }}
+
+  deploy_prod:
+    name: Deploy to prod
+    needs: [build, deploy_nonprod]
+    permissions:
+      contents: read
+      id-token: write
+    uses: ministryofjustice/hmpps-github-actions/.github/workflows/deploy_to_env.yml@v2 # WORKFLOW_VERSION
+    secrets: inherit
+    with:
+      environment: prod
+      app_version: ${{ needs.build.outputs.app_version }}

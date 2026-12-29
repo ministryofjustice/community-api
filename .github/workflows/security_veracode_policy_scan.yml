@@ -1,0 +1,34 @@
+name: Security Veracode policy scan
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 5 * * 1-5' # Weekdays at 05:30 UTC
+
+permissions:
+  contents: read
+
+jobs:
+  create-artifact:
+    name: Build the artifact for Veracode to scan
+    uses: ministryofjustice/hmpps-github-actions/.github/workflows/gradle_verify.yml@v2 # WORKFLOW_VERSION
+    with:
+      gradle-command: 'BUILD_NUMBER=veracode ./gradlew assemble'
+      upload-build-artifacts: true
+      upload-test-artifacts: false
+      java-version: '25'
+
+  security-veracode-policy-check:
+    name: Project security Veracode policy scan
+    needs: create-artifact
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    uses: ministryofjustice/hmpps-github-actions/.github/workflows/security_veracode_policy_scan.yml@v2 # WORKFLOW_VERSION
+    with:
+      channel_id: ${{ vars.SECURITY_ALERTS_SLACK_CHANNEL_ID || 'NO_SLACK' }}
+      veracode_package_artifact_name: build-results
+      veracode_artifact_name: community-api-veracode.jar
+      java_version: '25'
+    secrets: inherit

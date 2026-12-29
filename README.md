@@ -1,5 +1,4 @@
-[![CircleCI](https://circleci.com/gh/ministryofjustice/community-api/tree/main.svg?style=svg)](https://circleci.com/gh/ministryofjustice/community-api)
-[![Docker Repository on Quay](https://quay.io/repository/hmpps/community-api/status "Docker Repository on Quay")](https://quay.io/repository/hmpps/community-api)
+[![GitHub Actions](https://github.com/ministryofjustice/community-api/actions/workflows/pipeline.yml/badge.svg?branch=main)](https://github.com/ministryofjustice/community-api/actions/workflows/pipeline.yml)
 [![Runbook](https://img.shields.io/badge/runbook-view-172B4D.svg?logo=confluence)](https://dsdmoj.atlassian.net/wiki/spaces/NOM/pages/1739325587/DPS+Runbook#Deploying-Community-API)
 [![API docs](https://img.shields.io/badge/API_docs_-view-85EA2D.svg?logo=swagger)](https://community-api.test.probation.service.justice.gov.uk/swagger-ui/index.html)
 
@@ -148,10 +147,8 @@ Where did the new source set `testIntegration` come from?
 The plugin `org.unbroken-dome.test-sets` is used to introduce a new source set called `testIntegration` which complements the existing source set `test`.  Note that the plugin handles everything a source set needs, including new configurations.  For example, Wiremock is now a dependency of the `testIntegrationImplementation` configuration as it is only needed by the integration tests.
 
 ### Running tests in CI
-In the CircleCI config we run the gradle command `./gradlew check` which is intended to perform all validation of the project.
+In the GitHub Actions config we run the gradle command `./gradlew check` which is intended to perform all validation of the project.
 
-The `check` task always dependsOn the `test` - it now also depends on the `testIntegration` task.
- 
 ## Documentation
 http://localhost:8080/api/swagger-ui.html
 

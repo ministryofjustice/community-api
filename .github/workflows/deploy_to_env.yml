@@ -1,4 +1,4 @@
-name: Deploy to env
+name: Deploy to environment
 
 on:
   workflow_dispatch:
@@ -11,34 +11,44 @@ on:
           - test
           - preprod
           - prod
+        default: test
       version:
-        description: version to be deployed to the environment
+        description: Existing GHCR image tag to deploy
         required: true
-        default: ''
         type: string
 
 permissions:
   contents: read
-  packages: write
-
-env:
-  _JAVA_OPTIONS: "-Xms512m -Xmx1224m"
 
 jobs:
+  validate_version:
+    name: Validate deployment
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - env:
+          IMAGE_TAG: ${{ inputs.version }}
+        run: |
+          if [[ ! "$IMAGE_TAG" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}$ ]]; then
+            echo "::error::The version must be a valid Docker tag."
+            exit 1
+          fi
+          docker buildx imagetools inspect "ghcr.io/ministryofjustice/community-api:${IMAGE_TAG}"
+
   helm_lint:
     name: helm lint
     uses: ministryofjustice/hmpps-github-actions/.github/workflows/test_helm_lint.yml@v2 # WORKFLOW_VERSION
-    secrets: inherit
     with:
       environment: ${{ inputs.environment }}
 
   deploy:
     name: Deploy to environment
-    needs:
-      - helm_lint
-    uses: ministryofjustice/hmpps-github-actions/.github/workflows/deploy_env.yml@v2 # WORKFLOW VERSION
+    needs: [validate_version, helm_lint]
+    permissions:
+      contents: read
+      id-token: write
+    uses: ministryofjustice/hmpps-github-actions/.github/workflows/deploy_to_env.yml@v2 # WORKFLOW_VERSION
     secrets: inherit
     with:
       environment: ${{ inputs.environment }}
       app_version: ${{ inputs.version }}
-      helm_timeout: '5m'
