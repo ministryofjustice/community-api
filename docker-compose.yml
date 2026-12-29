@@ -14,7 +14,7 @@ services:
       - SPRING_PROFILES_ACTIVE=dev
 
   community-api:
-    image: quay.io/hmpps/community-api:latest
+    image: ghcr.io/ministryofjustice/community-api:latest
     networks:
       - hmpps
     container_name: community-api

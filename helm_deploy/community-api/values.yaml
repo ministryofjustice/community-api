@@ -8,7 +8,7 @@ generic-service:
       memory: 512Mi
 
   image:
-    repository: quay.io/hmpps/community-api
+    repository: ghcr.io/ministryofjustice/community-api
     tag: app_version # override at deployment time
     port: 8080
 
@@ -42,7 +42,6 @@ generic-service:
     FEATURES_NOMS_UPDATE_MULTIPLE_EVENTS_UPDATE_KEY_DATES: true
     FEATURES_NOMS_UPDATE_MULTIPLE_EVENTS_UPDATE_PRISON_LOCATION: true
     FEATURES_REGISTERS_COURT_CODE_ALLOWED_PATTERN: XXXX[A-Z]{2}
-    JDK_JAVA_OPTIONS: "-javaagent:/agent/agent.jar"
     DELIUS_LDAP_USERS_BASE: ou=Users,dc=moj,dc=com
 
   namespace_secrets:

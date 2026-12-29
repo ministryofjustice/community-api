@@ -2,7 +2,6 @@ plugins {
     id("uk.gov.justice.hmpps.gradle-spring-boot") version "11.1.6"
     id 'groovy'
     id 'org.unbroken-dome.test-sets' version '4.1.0'
-    id "com.google.cloud.tools.jib" version "3.5.6"
 }
 
 group = 'uk.gov.justice.digital.delius'
@@ -83,12 +82,6 @@ tasks.named('testIntegration', Test).configure {
 
 
 testIntegration {
-    if (project.hasProperty("testFilter")) {
-        List<String> props = project.getProperties().get("testFilter").split("\\s+")
-        props.each {
-            include(it.replace("src/testIntegration/java/", "**/").replace(".java", ".class"))
-        }
-    }
     timeout.set(Duration.ofMinutes(15))
     useJUnitPlatform()
     testLogging {
@@ -106,49 +99,3 @@ testIntegration {
 repositories {
     mavenCentral()
 }
-
-tasks.register('copyAgentJar', Copy) {
-    from("${project.buildDir}/libs")
-    include("applicationinsights-agent*.jar")
-    into("${project.buildDir}/agent")
-    rename("applicationinsights-agent(.+).jar", "agent.jar")
-}
-copyAgentJar.dependsOn(assemble)
-
-jib {
-    container {
-        mainClass = "uk.gov.justice.digital.delius.DeliusOffenderAPI"
-        jvmFlags = ["-Duser.timezone=Europe/London"]
-        user = "2000:2000"
-    }
-    from {
-        image = "ghcr.io/ministryofjustice/hmpps-eclipse-temurin:25-jre-jammy"
-        platforms {
-            platform {
-                architecture = 'amd64'
-                os = 'linux'
-            }
-            platform {
-                architecture = 'arm64'
-                os = 'linux'
-            }
-        }
-    }
-    extraDirectories {
-        paths {
-            path {
-                setFrom("${project.buildDir}")
-                includes.add("agent/agent.jar")
-            }
-            path {
-                setFrom("${project.rootDir}")
-                includes.add("applicationinsights*.json")
-                into = "/agent"
-            }
-        }
-    }
-}
-
-tasks.getByName("jib").dependsOn(copyAgentJar)
-jibBuildTar.dependsOn(copyAgentJar)
-jibDockerBuild.dependsOn(copyAgentJar)
